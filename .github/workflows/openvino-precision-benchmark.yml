@@ -1,10 +1,6 @@
 name: OpenVINO cross-hardware benchmark
 
 on:
-  # Temporary main-branch smoke test; remove this trigger after the hosted run is verified.
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       model_id:
