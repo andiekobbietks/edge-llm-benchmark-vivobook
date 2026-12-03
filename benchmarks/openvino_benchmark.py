@@ -47,7 +47,7 @@ def token_count(pipeline,text: str) -> int:
 def main() -> None:
     model_id=os.getenv("MODEL_ID","OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov")
     model_path=os.getenv("MODEL_PATH")
-    revision=os.getenv("MODEL_REVISION")
+    revision=os.getenv("MODEL_REVISION") or None
     device=os.getenv("DEVICE","CPU").upper()
     requested=env_int("GENERATED_TOKENS",128,1)
     repeats=env_int("REPEATS",5,1)
