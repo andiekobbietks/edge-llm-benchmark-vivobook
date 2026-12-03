@@ -53,7 +53,7 @@ def main():
     for path,data in records:
         values=[float(row["tokens_per_second"]) for row in data["runs"]
                 if row.get("status","success")=="success" and row.get("tokens_per_second") is not None]
-        memory=data.get("measurement",{}).get("peak_rss_bytes",data.get("rss_after_bytes"))
+        memory=data.get("measurement",{}).get("peak_rss_bytes") or data.get("measurement",{}).get("process_rss_after_bytes") or data.get("rss_after_bytes")
         if values and memory is not None:
             points.append((statistics.median(values),float(memory)/1024**3,describe(data)))
     if points:
@@ -61,7 +61,7 @@ def main():
         for x,y,name in points:
             ax.scatter(x,y); ax.annotate(name,(x,y),xytext=(6,5),textcoords="offset points",fontsize=8)
         ax.set_xlabel("Median decode throughput (tokens/s)")
-        ax.set_ylabel("Process RSS (GiB; not total system or accelerator memory)")
+        ax.set_ylabel("Process RSS after run (GiB; not peak, total system or accelerator memory)")
         ax.set_title("Throughput–memory trade-off (only where memory was recorded)")
         ax.grid(alpha=.25); fig.tight_layout()
         fig.savefig(args.out/"throughput-memory.png",dpi=180); plt.close(fig)
