@@ -16,29 +16,29 @@ The manual workflow has two paths. For the laptop setup, follow [VIVOBOOK_SELF_H
 ## Run it
 
 1. Open Actions → OpenVINO cross-hardware benchmark → Run workflow.
-2. Use the default model repository for the existing LFM2.5-1.2B INT4 export.
+2. The default is `OpenVINO/LFM2.5-1.2B-Instruct-int4-ov`, the standard INT4 OpenVINO export whose model card demonstrates CPU inference. This is deliberately distinct from the historical `int4-gq-ov` artefact, which is described as NPU-optimised and requires a compatible Core Ultra NPU driver. Your i5-1135G7 has no NPU. You can override the model ID to investigate the historical artefact, but treat a device/plugin failure as a compatibility finding, not a speed result.
 3. Supply an immutable Hugging Face commit in model_revision for repeatable experiments. If blank, the repository's current default revision is downloaded and the resolved snapshot directory is recorded where available.
 4. Start with 256 generated tokens and at least 5 repetitions. For a more stable decision, use 10 or more.
 5. Enable run_vivobook only after the runner is registered and safe to execute.
 6. Select CPU on both machines for the first hardware comparison. Treat the iGPU path as a separate device experiment.
 
-The workflow pins OpenVINO GenAI to 2026.4.1.0 to align with the original OpenVINO baseline and the model card's stated minimum compatibility. Hugging Face Hub, NumPy and psutil are installed from their current compatible releases; their exact resolved versions are captured in pip-freeze.txt for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file.
+The workflow pins OpenVINO GenAI to 2026.4.1.0. This release supports Python 3.11 on Windows and Linux, and the model card for the default export should be checked for compatibility before each study revision. Hugging Face Hub, NumPy and psutil are installed from their current compatible releases; their exact resolved versions are captured in pip-freeze.txt for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file.
 
-Each run uploads benchmark.json, runs.csv, pip-freeze.txt and host-runtime.txt. Keep these files with the workflow run URL and commit SHA. The artifacts are retained for 90 days by the workflow configuration; download and archive important evidence before expiry.
+Each run validates benchmark.json against the published JSON Schema and uploads benchmark.json, runs.csv, pip-freeze.txt and host-runtime.txt. Upload steps run even when a benchmark repetition fails, preserving available failure evidence. Keep these files with the workflow run URL and commit SHA. The artifacts are retained for 90 days by the workflow configuration; download and archive important evidence before expiry.
 
 ## What is measured
 
 - Model load time.
 - Warm-up duration and warm-up generated-text token estimate.
-- Per-run wall-clock generation duration and generated-text re-tokenisation throughput.
+- Per-run wall-clock generation duration and throughput calculated using OpenVINO's generated-token telemetry.
 - Process RSS before/after and system available memory before/after.
 - Host, runtime, Python and model revision metadata.
 - Successful and failed repetitions.
 
 Important measurement limitations:
-- Generated-text re-tokenisation is approximate and can differ from exact generated token IDs. The method is stated in the JSON.
+- OpenVINO GenAI generated-token counts, TTFT and TPOT are recorded from the runtime's performance metrics. Wall-clock throughput is reported separately. If a runtime does not expose generated-token telemetry, the harness falls back to approximate re-tokenisation and records that method.
 - RSS before/after is not peak RSS and is not total host or accelerator memory.
-- TTFT, prompt processing rate, energy, task quality, concurrency, thermal throttling and p95 service latency are not measured yet.
+- TTFT and TPOT are runtime-reported metrics, not full application/network latency. Prompt processing rate, energy, task quality, concurrency, thermal throttling and p95 service latency are not measured yet.
 - A GitHub-hosted runner may change hardware between runs.
 - A workflow run that fails before producing benchmark.json is not a usable performance result.
 
@@ -52,10 +52,10 @@ For a precision comparison, use compatible exports of the same model architectur
 
 Download each benchmark.json artifact. Install Matplotlib and run:
 
-    python -m pip install matplotlib
+    python -m pip install matplotlib jsonschema
     python analysis/visualize_results.py path/to/benchmark-a.json path/to/benchmark-b.json --out figures/generated
 
-The analysis creates:
+Validate the artefact first with `python analysis/validate_results.py path/to/benchmark.json`. The analysis creates:
 - throughput-distribution plot with run-level spread;
 - throughput vs process-RSS plot when RSS data is available;
 - summary.json with n, mean, median, standard deviation and coefficient of variation.
