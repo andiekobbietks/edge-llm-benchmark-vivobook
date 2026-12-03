@@ -143,7 +143,9 @@ def main() -> None:
     pipeline = openvino_genai.LLMPipeline(str(model_dir), device)
     load_seconds = time.perf_counter() - load_started
 
-    # A list input is intentional: OpenVINO GenAI attaches perf_metrics to DecodedResults\n    # for batched/list prompts; a bare string may return text without telemetry.\n    warmup_started = time.perf_counter()
+    # A list input is intentional: OpenVINO GenAI attaches perf_metrics to DecodedResults
+    # for batched/list prompts; a bare string may return text without telemetry.
+    warmup_started = time.perf_counter()
     warmup_result = pipeline.generate([prompt], max_new_tokens=min(16, requested))
     warmup_elapsed = time.perf_counter() - warmup_started
     warmup_metrics = read_runtime_metrics(warmup_result)
