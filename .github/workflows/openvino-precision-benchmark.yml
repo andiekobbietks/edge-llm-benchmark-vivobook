@@ -52,7 +52,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install benchmark dependencies
-        run: python -m pip install --upgrade pip openvino-genai huggingface_hub numpy psutil
+        run: python -m pip install --upgrade pip openvino-genai==2026.4.1.0 huggingface_hub numpy psutil
       - name: Capture installed environment
         run: |
           mkdir -p results
@@ -94,7 +94,7 @@ jobs:
           }
       - name: Install benchmark dependencies
         shell: powershell
-        run: py -3.11 -m pip install --upgrade openvino-genai huggingface_hub numpy psutil
+        run: py -3.11 -m pip install --upgrade openvino-genai==2026.4.1.0 huggingface_hub numpy psutil
       - name: Capture installed environment
         shell: powershell
         run: |
