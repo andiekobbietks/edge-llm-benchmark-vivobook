@@ -146,17 +146,17 @@ flowchart TD
 The study is moving beyond a single throughput bar chart. Its analysis script creates:
 
 1. **Run-level throughput distributions**: exposes variation and outliers rather than hiding them behind a mean.
-2. **Throughput vs process-memory scatter**: helps identify speed/memory trade-offs. RSS is explicitly not total system or accelerator memory.
+2. **Throughput vs process-memory scatter**: helps identify speed/memory trade-offs. It uses recorded post-run process RSS when peak RSS is unavailable. RSS is explicitly not total system or accelerator memory.
 3. **Machine-readable summary**: n, mean, median, standard deviation and coefficient of variation (CV).
 
 When latency, energy, quality and cost measurements are added, these should become additional views rather than being inferred from throughput.
 
 ### Generate the views
 
-Install the analysis dependency:
+Install the analysis and validation dependencies:
 
 ```bash
-python -m pip install matplotlib
+python -m pip install matplotlib jsonschema
 ```
 
 After downloading one or more benchmark result JSON files into a local folder:
@@ -165,13 +165,13 @@ After downloading one or more benchmark result JSON files into a local folder:
 python analysis/visualize_results.py results/benchmark-a.json results/benchmark-b.json --out figures/generated
 ```
 
-The script does not manufacture example results. If no valid result files are supplied, it fails rather than drawing a misleading chart. Generated plots are local outputs until deliberately reviewed and committed.
+Validate downloaded benchmark JSON against the published schema with `python analysis/validate_results.py results/benchmark-a.json results/benchmark-b.json`. The visualiser does not manufacture example results. If no valid result files are supplied, it fails rather than drawing a misleading chart. Generated plots are local outputs until deliberately reviewed and committed.
 
 ## Reproducibility and fair comparison
 
 A hardware comparison is valid only when the same model artefact/revision, prompt, output budget, runtime family/version and device class are used. CPU-vs-CPU is the first baseline. An iGPU run is a separate device experiment and must record its driver and plugin.
 
-A precision comparison requires validated exports of the same model and architecture, plus a quality/task evaluation. The harness benchmarks a model in the precision in which it is published; it does not automatically convert FP16 to INT8 or INT4.
+A precision comparison requires validated exports of the same model and architecture, plus a quality/task evaluation. The harness benchmarks a model in the precision in which it is published; it does not automatically convert FP16 to INT8 or INT4. It uses OpenVINO GenAI's own generated-token, TTFT and TPOT telemetry when available, and keeps runtime throughput distinct from end-to-end wall-clock throughput.
 
 For every run, preserve:
 - immutable model revision and configuration;
@@ -187,7 +187,7 @@ See [STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md) for the full procedure and evide
 
 ## Running the OpenVINO cross-hardware workflow
 
-The workflow in `.github/workflows/openvino-precision-benchmark.yml` provides two execution paths:
+The workflow in `.github/workflows/openvino-precision-benchmark.yml` provides two execution paths. Its default model is the standard `OpenVINO/LFM2.5-1.2B-Instruct-int4-ov` export, whose model card demonstrates CPU inference. The historical group-quantized `int4-gq-ov` export is a separate artefact marketed for Intel NPU use; do not assume it will execute on this i5-1135G7 or treat its results as the same model package.
 
 - GitHub-hosted Ubuntu x64 CPU reference.
 - Optional VivoBook Windows self-hosted runner, explicitly enabled by a manual workflow input.
@@ -215,7 +215,7 @@ The decision framework rejects candidates that fail model-load, memory, quality 
 - Historical values are not all repeated or token-count aligned with the new harness.
 - Process RSS is not total host or accelerator memory.
 - Generated-text re-tokenisation is an approximation of generation token accounting unless the runtime exposes exact generated token IDs.
-- Current workflow does not measure energy, quality, concurrency, TTFT distributions or p95 service latency.
+- Current workflow records OpenVINO GenAI TTFT and TPOT telemetry per generation, but does not measure energy, task quality, concurrency or p95 service latency. TTFT telemetry is runtime-reported, not a full application/network first-token measurement.
 - Precision conversion is not automated; each export needs architecture and quality validation.
 
 Priority experiments:
