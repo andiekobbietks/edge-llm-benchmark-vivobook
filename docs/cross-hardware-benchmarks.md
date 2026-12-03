@@ -22,6 +22,8 @@ The manual workflow has two paths. For the laptop setup, follow [VIVOBOOK_SELF_H
 5. Enable run_vivobook only after the runner is registered and safe to execute.
 6. Select CPU on both machines for the first hardware comparison. Treat the iGPU path as a separate device experiment.
 
+The workflow pins OpenVINO GenAI to 2026.4.1.0 to align with the original OpenVINO baseline and the model card's stated minimum compatibility. Hugging Face Hub, NumPy and psutil are installed from their current compatible releases; their exact resolved versions are captured in pip-freeze.txt for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file.
+
 Each run uploads benchmark.json, runs.csv, pip-freeze.txt and host-runtime.txt. Keep these files with the workflow run URL and commit SHA. The artifacts are retained for 90 days by the workflow configuration; download and archive important evidence before expiry.
 
 ## What is measured
