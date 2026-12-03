@@ -25,7 +25,7 @@ def main() -> None:
     errors = []
     for result_path in args.results:
         data = json.loads(result_path.read_text(encoding="utf-8"))
-        for error in sorted(validator.iter_errors(data), key=lambda item: list(item.path)):
+        for error in sorted(validator.iter_errors(data), key=lambda item: str(list(item.path))):
             location = ".".join(str(part) for part in error.absolute_path) or "$"
             errors.append("{}: {}: {}".format(result_path, location, error.message))
 
