@@ -233,7 +233,7 @@ def main() -> None:
         },
         "runtime": {
             "name": "OpenVINO GenAI",
-            "version": getattr(openvino_genai, "__version__", "unknown"),
+            "version": (openvino_genai.get_version() if hasattr(openvino_genai, "get_version") else getattr(openvino_genai, "__version__", "unknown")),
             "openvino_version": openvino.__version__,
             "python": platform.python_version(),
             "driver": None,
