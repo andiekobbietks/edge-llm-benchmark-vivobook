@@ -99,7 +99,7 @@ jobs:
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force results | Out-Null
-          python -m pip freeze | Out-File -Encoding utf8 results/pip-freeze.txt
+          py -3.11 -m pip freeze | Out-File -Encoding utf8 results/pip-freeze.txt
           Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber, CsSystemType, CsTotalPhysicalMemory | Format-List | Out-File -Encoding utf8 results/host-runtime.txt
       - name: Run OpenVINO benchmark
         shell: powershell
@@ -112,7 +112,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
           EXPERIMENT_ID: vivobook-${{ github.run_id }}-${{ github.run_attempt }}
-        run: python benchmarks/openvino_benchmark.py
+        run: py -3.11 benchmarks/openvino_benchmark.py
       - name: Upload VivoBook evidence
         uses: actions/upload-artifact@v4
         with:
