@@ -6,7 +6,7 @@ on:
       model_id:
         description: Hugging Face OpenVINO GenAI model repository
         required: true
-        default: OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov
+        default: OpenVINO/LFM2.5-1.2B-Instruct-int4-ov
         type: string
       model_revision:
         description: Immutable Hugging Face commit revision (recommended; blank uses current default)
@@ -52,7 +52,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install benchmark dependencies
-        run: python -m pip install --upgrade pip openvino-genai==2026.4.1.0 huggingface_hub numpy psutil
+        run: python -m pip install --upgrade pip openvino-genai==2026.4.1.0 huggingface_hub numpy psutil jsonschema
       - name: Capture installed environment
         run: |
           mkdir -p results
@@ -68,13 +68,17 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
           EXPERIMENT_ID: hosted-${{ github.run_id }}-${{ github.run_attempt }}
-        run: py -3.11 benchmarks/openvino_benchmark.py
+        run: python benchmarks/openvino_benchmark.py
+      - name: Validate benchmark result
+        if: ${{ always() && hashFiles('results/benchmark.json') != '' }}
+        run: python analysis/validate_results.py results/benchmark.json
       - name: Upload hosted evidence
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: openvino-hosted-x64-${{ github.run_id }}
           path: results/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
 
   vivobook:
@@ -94,7 +98,7 @@ jobs:
           }
       - name: Install benchmark dependencies
         shell: powershell
-        run: py -3.11 -m pip install --upgrade openvino-genai==2026.4.1.0 huggingface_hub numpy psutil
+        run: py -3.11 -m pip install --upgrade openvino-genai==2026.4.1.0 huggingface_hub numpy psutil jsonschema
       - name: Capture installed environment
         shell: powershell
         run: |
@@ -113,10 +117,15 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           EXPERIMENT_ID: vivobook-${{ github.run_id }}-${{ github.run_attempt }}
         run: py -3.11 benchmarks/openvino_benchmark.py
+      - name: Validate benchmark result
+        if: ${{ always() && hashFiles('results/benchmark.json') != '' }}
+        shell: powershell
+        run: py -3.11 analysis/validate_results.py results/benchmark.json
       - name: Upload VivoBook evidence
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: openvino-vivobook-i5-1135g7-${{ github.run_id }}
           path: results/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
