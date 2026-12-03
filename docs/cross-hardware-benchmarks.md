@@ -1,6 +1,6 @@
 # Cross-hardware OpenVINO comparisons
 
-The manual workflow has two paths:
+The manual workflow has two paths. For the laptop setup, follow [VIVOBOOK_SELF_HOSTED_RUNNER.md](VIVOBOOK_SELF_HOSTED_RUNNER.md) for the Windows-specific registration and security steps:
 
 - GitHub-hosted Ubuntu x64 CPU reference. This is a moving reference platform, not a fixed CPU SKU.
 - Optional VivoBook i5-1135G7 Windows self-hosted runner, enabled only by the manual input.
