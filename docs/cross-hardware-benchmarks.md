@@ -9,7 +9,7 @@ The manual workflow has two paths. For the laptop setup, follow [VIVOBOOK_SELF_H
 
 1. Use a clean, controlled machine. Close unnecessary workloads and keep the laptop on a consistent power mode.
 2. Register the VivoBook runner with labels self-hosted, Windows, X64 and vivobook-i5-1135g7.
-3. Install Python 3.11+ and ensure enough disk space for the model.
+3. Install Python 3.11 x64 and ensure enough disk space for the model.
 4. For CPU, ensure the OpenVINO CPU plugin is available. For Iris Xe GPU, install a compatible Intel driver and OpenVINO GPU plugin and verify that the device is visible.
 5. Never expose a self-hosted runner to untrusted pull-request workflows. It executes repository code on the machine.
 
