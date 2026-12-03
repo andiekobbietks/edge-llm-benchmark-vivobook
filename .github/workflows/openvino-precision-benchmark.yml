@@ -1,6 +1,10 @@
 name: OpenVINO cross-hardware benchmark
 
 on:
+  # Temporary branch-push smoke test; remove this trigger after the hosted run is verified.
+  push:
+    branches:
+      - feat/openvino-cross-hardware-benchmarks
   workflow_dispatch:
     inputs:
       model_id:
@@ -64,12 +68,12 @@ jobs:
           python -c "import platform,sys; print(platform.platform()); print(platform.processor()); print(sys.version)" > results/host-runtime.txt
       - name: Run OpenVINO benchmark
         env:
-          MODEL_ID: ${{ inputs.model_id }}
-          MODEL_REVISION: ${{ inputs.model_revision }}
-          PRECISION_LABEL: ${{ inputs.precision_label }}
+          MODEL_ID: ${{ inputs.model_id || 'OpenVINO/LFM2.5-1.2B-Instruct-int4-ov' }}
+          MODEL_REVISION: ${{ inputs.model_revision || '' }}
+          PRECISION_LABEL: ${{ inputs.precision_label || 'INT4 (model-card declared)' }}
           DEVICE: CPU
-          GENERATED_TOKENS: ${{ inputs.generated_tokens }}
-          REPEATS: ${{ inputs.repeats }}
+          GENERATED_TOKENS: ${{ inputs.generated_tokens || '256' }}
+          REPEATS: ${{ inputs.repeats || '5' }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
           EXPERIMENT_ID: hosted-${{ github.run_id }}-${{ github.run_attempt }}
