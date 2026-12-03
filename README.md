@@ -71,7 +71,7 @@ These formats and runtimes are not interchangeable. In particular, Ollama Q4_0/Q
 
 ## Original results: historical reference set
 
-<badge color="warning">Historical baseline, not newly re-run</badge>
+**Evidence label: historical baseline, not newly re-run.**
 
 The table below preserves the original README measurements. The historical protocol did not provide a complete set of repeated per-run records, so these values are context and hypothesis-generators, not a statistically aligned benchmark dataset.
 
