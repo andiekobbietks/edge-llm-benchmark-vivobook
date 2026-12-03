@@ -192,7 +192,7 @@ The workflow in `.github/workflows/openvino-precision-benchmark.yml` provides tw
 - GitHub-hosted Ubuntu x64 CPU reference.
 - Optional VivoBook Windows self-hosted runner, explicitly enabled by a manual workflow input.
 
-See [cross-hardware benchmark instructions](docs/cross-hardware-benchmarks.md). The VivoBook runner must be registered with labels `self-hosted`, `Windows`, `X64` and `vivobook-i5-1135g7`. Do not expose a self-hosted runner to untrusted pull-request code. A workflow definition is not a completed benchmark; only retained run artefacts count as evidence.
+See [cross-hardware benchmark instructions](docs/cross-hardware-benchmarks.md) and the step-by-step [Windows VivoBook self-hosted runner setup](docs/VIVOBOOK_SELF_HOSTED_RUNNER.md). The VivoBook runner must be registered with labels `self-hosted`, `Windows`, `X64` and `vivobook-i5-1135g7`. For safety, the workflow only schedules that runner when manually dispatched from `main`. Do not expose a self-hosted runner to untrusted pull-request code. A workflow definition is not a completed benchmark; only retained run artefacts count as evidence.
 
 ## What this means for AKCloud
 
