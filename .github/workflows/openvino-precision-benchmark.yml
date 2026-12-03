@@ -1,0 +1,97 @@
+name: OpenVINO cross-hardware benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: Hugging Face OpenVINO GenAI model repository
+        required: true
+        default: OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov
+        type: string
+      generated_tokens:
+        description: Maximum generated tokens per measured run
+        required: true
+        default: "128"
+        type: string
+      repeats:
+        description: Number of measured repetitions (after warmup)
+        required: true
+        default: "3"
+        type: string
+      run_vivobook:
+        description: Also run on the registered VivoBook self-hosted runner
+        required: true
+        default: false
+        type: boolean
+      vivobook_device:
+        description: OpenVINO device on the VivoBook
+        required: true
+        default: CPU
+        type: choice
+        options:
+          - CPU
+          - GPU
+
+permissions:
+  contents: read
+
+jobs:
+  github-hosted:
+    name: GitHub-hosted x64 CPU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install benchmark dependencies
+        run: python -m pip install --upgrade pip openvino-genai huggingface_hub numpy psutil
+      - name: Run OpenVINO benchmark
+        env:
+          MODEL_ID: ${{ inputs.model_id }}
+          DEVICE: CPU
+          GENERATED_TOKENS: ${{ inputs.generated_tokens }}
+          REPEATS: ${{ inputs.repeats }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python benchmarks/openvino_benchmark.py
+      - name: Upload hosted result
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvino-hosted-x64
+          path: results/
+          if-no-files-found: error
+
+  vivobook:
+    name: VivoBook i5-1135G7
+    if: ${{ inputs.run_vivobook }}
+    runs-on: [self-hosted, Windows, X64, vivobook-i5-1135g7]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        shell: powershell
+        run: |
+          if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+            throw "Python 3.11+ must be installed on the VivoBook runner."
+          }
+          python --version
+      - name: Install benchmark dependencies
+        shell: powershell
+        run: python -m pip install --upgrade openvino-genai huggingface_hub numpy psutil
+      - name: Run OpenVINO benchmark
+        shell: powershell
+        env:
+          MODEL_ID: ${{ inputs.model_id }}
+          DEVICE: ${{ inputs.vivobook_device }}
+          GENERATED_TOKENS: ${{ inputs.generated_tokens }}
+          REPEATS: ${{ inputs.repeats }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python benchmarks/openvino_benchmark.py
+      - name: Upload VivoBook result
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvino-vivobook-i5-1135g7
+          path: results/
+          if-no-files-found: error
