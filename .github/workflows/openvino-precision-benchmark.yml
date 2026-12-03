@@ -1,9 +1,6 @@
 name: OpenVINO cross-hardware benchmark
 
 on:
-  # Temporary post-fix smoke test; remove after a successful hosted run.
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       model_id:
