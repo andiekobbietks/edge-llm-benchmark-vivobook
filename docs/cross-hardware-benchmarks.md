@@ -1,36 +1,73 @@
 # Cross-hardware OpenVINO comparisons
 
-The `OpenVINO cross-hardware benchmark` workflow runs the same Hugging Face OpenVINO GenAI model on:
+The manual workflow has two paths:
 
-- GitHub-hosted Ubuntu x64 CPU runner.
-- The VivoBook i5-1135G7, when its self-hosted runner is explicitly enabled.
+- GitHub-hosted Ubuntu x64 CPU reference. This is a moving reference platform, not a fixed CPU SKU.
+- Optional VivoBook i5-1135G7 Windows self-hosted runner, enabled only by the manual input.
+
+## Before running
+
+1. Use a clean, controlled machine. Close unnecessary workloads and keep the laptop on a consistent power mode.
+2. Register the VivoBook runner with labels self-hosted, Windows, X64 and vivobook-i5-1135g7.
+3. Install Python 3.11+ and ensure enough disk space for the model.
+4. For CPU, ensure the OpenVINO CPU plugin is available. For Iris Xe GPU, install a compatible Intel driver and OpenVINO GPU plugin and verify that the device is visible.
+5. Never expose a self-hosted runner to untrusted pull-request workflows. It executes repository code on the machine.
 
 ## Run it
 
-1. Open **Actions → OpenVINO cross-hardware benchmark → Run workflow**.
-2. Keep the default model ID for the existing LFM2.5-1.2B INT4 OpenVINO export.
-3. Set generated tokens and repetitions. Use at least 3 repetitions for exploratory comparisons; 5–10 is better for more stable results.
-4. Enable `run_vivobook` only after registering the laptop as a self-hosted runner with the labels `self-hosted`, `Windows`, `X64`, and `vivobook-i5-1135g7`.
-5. Select CPU for the first apples-to-apples CPU comparison. Select GPU only if the Intel GPU plugin is installed and the device is visible to OpenVINO.
+1. Open Actions → OpenVINO cross-hardware benchmark → Run workflow.
+2. Use the default model repository for the existing LFM2.5-1.2B INT4 export.
+3. Supply an immutable Hugging Face commit in model_revision for repeatable experiments. If blank, the repository's current default revision is downloaded and the resolved snapshot directory is recorded where available.
+4. Start with 256 generated tokens and at least 5 repetitions. For a more stable decision, use 10 or more.
+5. Enable run_vivobook only after the runner is registered and safe to execute.
+6. Select CPU on both machines for the first hardware comparison. Treat the iGPU path as a separate device experiment.
 
-Each job uploads `benchmark.json` and `runs.csv`. Download both artifacts to compare the mean/median throughput, per-run variance, load time and process RSS delta.
+Each run uploads benchmark.json, runs.csv, pip-freeze.txt and host-runtime.txt. Keep these files with the workflow run URL and commit SHA. The artifacts are retained for 90 days by the workflow configuration; download and archive important evidence before expiry.
+
+## What is measured
+
+- Model load time.
+- Warm-up duration and warm-up generated-text token estimate.
+- Per-run wall-clock generation duration and generated-text re-tokenisation throughput.
+- Process RSS before/after and system available memory before/after.
+- Host, runtime, Python and model revision metadata.
+- Successful and failed repetitions.
+
+Important measurement limitations:
+- Generated-text re-tokenisation is approximate and can differ from exact generated token IDs. The method is stated in the JSON.
+- RSS before/after is not peak RSS and is not total host or accelerator memory.
+- TTFT, prompt processing rate, energy, task quality, concurrency, thermal throttling and p95 service latency are not measured yet.
+- A GitHub-hosted runner may change hardware between runs.
+- A workflow run that fails before producing benchmark.json is not a usable performance result.
 
 ## Precision comparisons
 
-The workflow accepts a Hugging Face model repository ID, so you can run separate workflow executions against compatible OpenVINO GenAI exports (for example, FP16, INT8 or INT4) and compare their artifacts. The default is the known INT4 export:
+This workflow benchmarks the model in the precision in which its repository was published. It does not automatically convert FP32/FP16 models into INT8 or INT4. Do not label a result INT4, INT8 or FP16 unless the model card and artefact configuration confirm it. Hybrid model conversion support must be verified rather than assumed.
 
-`OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov`
+For a precision comparison, use compatible exports of the same model architecture and immutable source revision. Keep hardware, runtime, prompt and output target fixed. Include a task-quality evaluation before deciding that a faster lower-precision model is better.
 
-**Important:** this harness benchmarks the model in the precision in which its repository was published. It does not automatically convert one model into FP32, INT8 and INT4. Do not label results FP32/INT8/INT4 unless the model card/configuration confirms that precision. LFM2.5 is a hybrid architecture, so conversion support must be verified for each export rather than assumed.
+## Visualise results
 
-For a fair precision comparison, keep hardware, model revision, prompt, generated token count, warm-up policy and repetitions fixed. For a fair hardware comparison, use the exact same model revision and device type (CPU on both runners). GitHub-hosted runner hardware can change over time, so retain the runner metadata with every result.
+Download each benchmark.json artifact. Install Matplotlib and run:
 
-## VivoBook runner safety
+    python -m pip install matplotlib
+    python analysis/visualize_results.py path/to/benchmark-a.json path/to/benchmark-b.json --out figures/generated
 
-A self-hosted runner executes repository workflow code on your machine. Register it only for a repository you control, keep it powered and connected during the run, and do not enable it for untrusted pull requests. The workflow only targets the self-hosted machine when the manual `run_vivobook` input is enabled.
+The analysis creates:
+- throughput-distribution plot with run-level spread;
+- throughput vs process-RSS plot when RSS data is available;
+- summary.json with n, mean, median, standard deviation and coefficient of variation.
 
-The runner must have Python 3.11+, Git, sufficient free disk space for the model, and the OpenVINO CPU plugin. For the GPU option, install a compatible Intel GPU driver and OpenVINO GPU plugin first.
+The visualiser consumes real result JSON only. It does not generate synthetic data or mix the historical README values into new repeated-run measurements.
 
-## Existing reference measurements
+## Fair-comparison rules
 
-The repository README records historical measurements including 40.96 tok/s for OpenVINO INT4 CPU (8 threads), 34.96 tok/s (4 threads), and 15.28 tok/s on Iris Xe. These are reference measurements, not results from this workflow. The new harness adds repeated runs and machine/software metadata; do not compare the numbers as directly equivalent until the prompts, token counting and runtime versions are aligned.
+- Same model ID and immutable revision for hardware comparisons.
+- Same prompt identity, prompt tokens and requested output length.
+- Same runtime family/version where the comparison is intended to isolate hardware.
+- Same device class for CPU-vs-CPU comparisons.
+- Keep model precision and conversion provenance explicit.
+- Compare distributions and failure rates, not only means.
+- Re-run on another day before making a provider-selection claim.
+
+See STUDY_PROTOCOL.md for the complete protocol and AKCLOUD_DECISION_FRAMEWORK.md for how results inform workload placement.
