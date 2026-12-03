@@ -77,6 +77,8 @@ The table below preserves the original README measurements. The historical proto
 
 ### Decode throughput
 
+![Original throughput comparison](figures/fig1_throughput.png)
+
 | Runtime | Quantization | Device | tok/s | Prompt eval (tok/s) |
 |---|---|---|---:|---:|
 | Ollama 0.40.13 | Q8_0 | CPU (AVX2) | 28.0 | 118.5 |
@@ -94,6 +96,8 @@ The table below preserves the original README measurements. The historical proto
 | Default (automatic) | 40.96 |
 
 ### Original RAM observations
+
+![Original RAM and browser-tab budget](figures/fig2_ram_tabs.png)
 
 | Item | Size |
 |---|---:|
