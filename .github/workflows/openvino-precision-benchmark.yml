@@ -13,6 +13,11 @@ on:
         required: false
         default: ""
         type: string
+      precision_label:
+        description: Precision label declared by the selected model artefact; verify its model card
+        required: true
+        default: "INT4 (model-card declared)"
+        type: string
       generated_tokens:
         description: Maximum generated tokens per measured run
         required: true
@@ -61,6 +66,7 @@ jobs:
         env:
           MODEL_ID: ${{ inputs.model_id }}
           MODEL_REVISION: ${{ inputs.model_revision }}
+          PRECISION_LABEL: ${{ inputs.precision_label }}
           DEVICE: CPU
           GENERATED_TOKENS: ${{ inputs.generated_tokens }}
           REPEATS: ${{ inputs.repeats }}
@@ -109,6 +115,7 @@ jobs:
         env:
           MODEL_ID: ${{ inputs.model_id }}
           MODEL_REVISION: ${{ inputs.model_revision }}
+          PRECISION_LABEL: ${{ inputs.precision_label }}
           DEVICE: ${{ inputs.vivobook_device }}
           GENERATED_TOKENS: ${{ inputs.generated_tokens }}
           REPEATS: ${{ inputs.repeats }}
