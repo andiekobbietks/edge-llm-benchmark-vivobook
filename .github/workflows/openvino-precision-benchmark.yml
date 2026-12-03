@@ -68,7 +68,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
           EXPERIMENT_ID: hosted-${{ github.run_id }}-${{ github.run_attempt }}
-        run: python benchmarks/openvino_benchmark.py
+        run: py -3.11 benchmarks/openvino_benchmark.py
       - name: Upload hosted evidence
         uses: actions/upload-artifact@v4
         with:
@@ -88,13 +88,13 @@ jobs:
       - name: Set up Python
         shell: powershell
         run: |
-          if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
-            throw "Python 3.11+ must be installed on the VivoBook runner."
+          py -3.11 --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "Python 3.11 x64 must be installed and available through the Windows Python launcher."
           }
-          python --version
       - name: Install benchmark dependencies
         shell: powershell
-        run: python -m pip install --upgrade openvino-genai huggingface_hub numpy psutil
+        run: py -3.11 -m pip install --upgrade openvino-genai huggingface_hub numpy psutil
       - name: Capture installed environment
         shell: powershell
         run: |
