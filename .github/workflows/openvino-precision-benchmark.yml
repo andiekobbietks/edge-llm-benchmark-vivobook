@@ -1,6 +1,9 @@
 name: OpenVINO cross-hardware benchmark
 
 on:
+  # Temporary post-fix smoke test; remove after a successful hosted run.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       model_id:
@@ -62,6 +65,8 @@ jobs:
           mkdir -p results
           python -m pip freeze > results/pip-freeze.txt
           python -c "import platform,sys; print(platform.platform()); print(platform.processor()); print(sys.version)" > results/host-runtime.txt
+      - name: Compile benchmark and validator
+        run: python -m py_compile benchmarks/openvino_benchmark.py analysis/validate_results.py
       - name: Run OpenVINO benchmark
         env:
           MODEL_ID: ${{ inputs.model_id || 'OpenVINO/LFM2.5-1.2B-Instruct-int4-ov' }}
