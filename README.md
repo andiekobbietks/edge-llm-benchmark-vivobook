@@ -1,156 +1,247 @@
 # Edge LLM Inference Benchmark: LFM2.5-1.2B on a 2021 Consumer Laptop
 
-> **Measured, not estimated.** Real throughput numbers for a 1.2B-parameter LLM running locally on an 8 GB, 2021-era laptop (Intel i5-1135G7, Iris Xe, Windows 10). No cloud, no dedicated GPU, no server.
+> **Measured, not estimated.** This project began by testing whether a 1.2B language model could reach 40–70 tokens/s on a 2021 Intel i5-1135G7 laptop with Iris Xe graphics. It is evolving into a reproducible edge-AI performance study: hardware, runtime, model, memory, latency and workload evidence are kept together so deployment decisions can be defended.
 
-## Origin
+[![Study protocol](https://img.shields.io/badge/method-study%20protocol-blue)](docs/STUDY_PROTOCOL.md)
+[![Evidence schema](https://img.shields.io/badge/data-JSON%20Schema-green)](schemas/benchmark-result.schema.json)
 
-This benchmark started from a specific claim: "LFM2.5-1.2B runs at 40-70 tokens per second on an Intel i5-1135G7 with Iris Xe via Vulkan, out-of-the-box." The claim was unverified. Most LLM benchmarks use dedicated GPUs or high-end CPUs with 32+ GB RAM. This work tests the realistic scenario: a 5-year-old 8 GB laptop with integrated graphics.
+## Why this repository exists
 
-The finding that CPU (AVX2/OpenVINO) beats the integrated GPU by 2.7x for a 1.2B model is counter-intuitive and rarely documented. The benchmark also uncovered a crash in optimum-cli export openvino (access violation 0xC0000005), documented as upstream issue #2102 on huggingface/optimum-intel.
+The origin was a specific, unverified claim: “LFM2.5-1.2B runs at 40–70 tokens per second on an Intel i5-1135G7 with Iris Xe via Vulkan, out of the box.” Most public LLM performance claims use dedicated GPUs or high-end CPUs with substantially more memory. This project tested the more constrained and reproducible case: a 5-year-old, 8 GB consumer laptop.
 
-The methodology, all commands, and all measurements are included so anyone can reproduce the results on their own hardware.
+The original experiment found that the CPU path outperformed the tested integrated-GPU path for this model and software stack. That result remains important, but it is not a universal CPU-over-GPU conclusion. The study now separates historical observations from repeatable measurements and asks the more useful question:
 
-![Throughput comparison](figures/fig1_throughput.png)
+**Which compute provider is suitable for a particular edge workload, under explicit latency, memory, quality, reliability, energy and cost constraints?**
 
-## TL;DR
+## Research evolution
 
-| Finding | Value |
-|---|---|
-| Best decode throughput | **40.9 tok/s** (OpenVINO int4, CPU, 8 threads) |
-| Claimed range (40–70 tok/s) | **Partially confirmed** — only OpenVINO int4 on CPU crosses 40 |
-| CPU vs integrated GPU | **CPU wins 2×** (40.9 vs 15.3 tok/s) |
-| Model footprint (int4) | **0.64 GB** |
-| Free RAM with model loaded | **2.23 GB** → ~9–14 Firefox tabs |
-| Conversion feasibility | **Local conversion crashes** (access violation); pre-converted model works |
+```mermaid
+flowchart TD
+  A[Original claim: 40–70 tok/s on Iris Xe] --> B[Single-device investigation]
+  B --> C[Historical CPU / iGPU / runtime measurements]
+  C --> D[Repeatable benchmark harness]
+  D --> E[Machine-readable evidence and protocol]
+  E --> F[Run-level statistics and visual analysis]
+  F --> G[Workload-specific AKCloud provider decisions]
+  G --> H[New hardware, runtimes and workloads]
+  H --> D
+```
 
-## Hardware under test
+The repository is deliberately retaining its original VivoBook investigation. The wider study is an extension of that work, not a replacement or retrospective rewrite of its findings.
+
+## Current study status
+
+| Capability | Status | Evidence boundary |
+|---|---|---|
+| Original VivoBook investigation | Historical baseline | Results retained below; not all runs have raw machine-readable captures |
+| OpenVINO repeated-run harness | Added in the benchmark branch | Must be executed and validated on the target machines |
+| GitHub-hosted CPU reference | Workflow path added | Hosted runner hardware is variable and must be recorded per run |
+| VivoBook self-hosted runner | Optional workflow path | Requires explicit runner registration and a real run |
+| Study protocol and evidence classes | Documented | See [study protocol](docs/STUDY_PROTOCOL.md) |
+| Machine-readable result schema | Added | See [JSON Schema](schemas/benchmark-result.schema.json) |
+| Visual analysis | Script added | Plots are generated only from supplied result JSON; no fabricated sample data |
+| AKCloud provider decision framework | Documented | Not a provider ranking; missing dimensions remain unmeasured |
+
+Do not interpret a workflow file or a draft pull request as proof that a benchmark has run. A result is considered measured only when its raw output, machine/runtime metadata and run conditions are retained.
+
+## Original hardware under test
 
 | Component | Specification |
 |---|---|
 | Laptop | ASUS VivoBook (2021) |
-| CPU | Intel Core i5-1135G7 — 4 cores / 8 threads, Tiger Lake, 2.4 GHz base |
-| GPU | Intel Iris Xe Graphics — 80 EUs, integrated, shared memory |
+| CPU | Intel Core i5-1135G7, 4 cores / 8 threads, Tiger Lake, 2.4 GHz base |
+| GPU | Intel Iris Xe Graphics, 80 EUs, integrated shared memory |
 | RAM | 8 GB DDR4 (7.89 GB usable) |
 | OS | Windows 10 Home 19045 (22H2) |
 | Vulkan | 1.2.198, Intel proprietary driver 30.0.101.1404, conformance 1.2.6.1 |
 
+These are the original experiment's recorded specifications. Every future run must capture its own host, OS, driver, runtime and device metadata rather than inheriting this table.
+
 ## Model
 
-**LiquidAI LFM2.5-1.2B-Instruct** — hybrid architecture (short-range convolutions + attention), 1.2B parameters, designed for on-device deployment. Tested in three quantizations:
+**LiquidAI LFM2.5-1.2B-Instruct** is a hybrid architecture combining short-range convolutions and attention, with approximately 1.2B parameters.
 
-- **Q8_0** (1.19 GB) — via Ollama (imported from GGUF)
-- **Q4_0 / QAD** (0.66 GB) — via Ollama (imported from GGUF)
-- **int4 group-quantized** (0.64 GB) — via OpenVINO (pre-converted from `OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov`, group_size 128, NNCF, INT4_SYM)
+Original model variants used:
 
-## Results
+- Q8_0 (1.19 GB), via Ollama imported from GGUF.
+- Q4_0 / QAD (0.66 GB), via Ollama imported from GGUF.
+- INT4 group-quantized (0.64 GB), via the pre-converted OpenVINO export `OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov`, group size 128, NNCF, INT4_SYM.
 
-### Decode throughput (tokens/sec, 301 tokens generated per run)
+These formats and runtimes are not interchangeable. In particular, Ollama Q4_0/QAD and OpenVINO INT4 group quantization must not be presented as identical implementations of quantization.
+
+## Original results: historical reference set
+
+<badge color="warning">Historical baseline, not newly re-run</badge>
+
+The table below preserves the original README measurements. The historical protocol did not provide a complete set of repeated per-run records, so these values are context and hypothesis-generators, not a statistically aligned benchmark dataset.
+
+### Decode throughput
 
 | Runtime | Quantization | Device | tok/s | Prompt eval (tok/s) |
-|---|---|---|---|---|
+|---|---|---|---:|---:|
 | Ollama 0.40.13 | Q8_0 | CPU (AVX2) | 28.0 | 118.5 |
 | Ollama 0.40.13 | Q8_0 | GPU (Vulkan) | 14.5 | 99.2 |
 | Ollama 0.40.13 | Q4_0 (QAD) | CPU (AVX2) | 38.3 | 121.5 |
-| OpenVINO 2026.4.1 | int4 (gq) | CPU (8 threads) | **40.96** | — |
-| OpenVINO 2026.4.1 | int4 (gq) | iGPU (Iris Xe) | 15.28 | — |
+| OpenVINO 2026.4.1 | INT4 (group quantized) | CPU (8 threads) | **40.96** | — |
+| OpenVINO 2026.4.1 | INT4 (group quantized) | Iris Xe iGPU | 15.28 | — |
 
-### Thread scaling (OpenVINO int4, CPU)
+### OpenVINO thread scaling
 
 | Threads | tok/s |
-|---|---|
+|---|---:|
 | 4 (physical cores) | 34.96 |
-| 8 (all logical) | 40.85 |
-| Default (auto) | 40.96 |
+| 8 (all logical threads) | 40.85 |
+| Default (automatic) | 40.96 |
 
-### RAM budget
-
-![RAM and browser tabs](figures/fig2_ram_tabs.png)
+### Original RAM observations
 
 | Item | Size |
-|---|---|
+|---|---:|
 | Total RAM | 7.89 GB |
 | Windows 10 + OS | ~3.5 GB |
-| Model (OpenVINO int4) | 0.64 GB |
+| Model (OpenVINO INT4) | 0.64 GB |
 | OpenCode / services | ~0.6 GB |
 | Free (available) | ~2.23 GB |
 
-With the model loaded and Chrome closed: **~14 light Firefox tabs**, **~9 medium**, or **~4 heavy** (YouTube, web apps). With Chrome open (~1.7 GB), tab count drops to ~4–9.
+The original notes estimated ~14 light Firefox tabs, ~9 medium or ~4 heavy tabs with Chrome closed. These are contextual observations, not a standardised memory benchmark.
 
-## Key findings
+### Original interpretation
 
-1. **CPU beats integrated GPU for small models.** On this hardware, both Vulkan (Ollama) and OpenVINO on Iris Xe are ~2× slower than the same model on CPU. The assumption "offload to iGPU = faster" does not hold for 1.2B models on Tiger Lake. The integrated GPU's 80 EUs cannot overcome the memory-transfer overhead and shared-bandwidth bottleneck.
+1. CPU inference outperformed the tested Iris Xe path for this specific model and software stack.
+2. The 40 tok/s threshold was reached by the OpenVINO INT4 CPU run; Ollama Q4 CPU was close at 38.3 tok/s.
+3. The historical Q4/Q8 comparison suggested a throughput advantage for the smaller quantized model, but it compares different runtime/model paths and should not be treated as a controlled precision experiment.
+4. Local conversion through `optimum-cli export openvino` reportedly crashed with access violation 0xC0000005. The pre-converted export was the workable path in that investigation.
+5. Tiger Lake has no dedicated NPU. An NPU-targeted model running on CPU is not evidence of NPU acceleration.
 
-2. **The 40 tok/s threshold is only reachable with OpenVINO int4 on CPU.** Ollama Q4 on CPU gives 38.3 (close but below). Runtime choice matters as much as quantization.
+The old explanation that shared-memory transfer overhead caused the iGPU result is a plausible hypothesis, not a measured causal finding. The new study should measure memory bandwidth, plugin behaviour and device utilisation before asserting causation.
 
-3. **Quantization scaling is roughly linear.** Q4 ≈ 1.4× Q8 throughput on CPU (38.3 vs 28.0).
+## New evidence architecture
 
-4. **Local conversion is fragile for hybrid architectures.** `optimum-cli export openvino` crashes with an access violation (0xC0000005) on LFM2.5-1.2B on Windows, on both stable (2.2.0) and dev (2.3.0.dev0) versions of optimum-intel, with transformers 5.4.0 (compatible version). The crash is in the C++ backend (torch/OpenVINO), not Python. Pre-converted models from the OpenVINO HuggingFace organization are the reliable path.
-
-5. **NPU is not an option on Tiger Lake.** The "NPU-optimized" OpenVINO model runs on CPU here. NPU requires Intel Core Ultra (Meteor Lake+).
-
-6. **Practical recommendation for this class of hardware:** OpenVINO int4 on CPU (40 tok/s, 0.64 GB, 8 threads). Do not force GPU offload.
-
-## Methodology
-
-- Each configuration was run with `--verbose` (Ollama) or timed manually with `time.perf_counter()` (OpenVINO), generating ~300 tokens per run.
-- A warmup run (16 tokens) preceded each measured run to exclude model-loading time.
-- Processor affinity was verified via `ollama ps` (Ollama) and device string (OpenVINO).
-- RAM was measured via `Win32_OperatingSystem.FreePhysicalMemory` after model load.
-- No other heavy applications were running during measurement (Chrome was closed to free RAM).
-
-## Reproduction
-
-### Ollama (CPU, Q4)
-
-```powershell
-$env:OLLAMA_NUM_GPU = "0"
-ollama create lfm2.5-q4 -f ModelfileQ4
-ollama run lfm2.5-q4 "Your prompt here" --verbose
+```mermaid
+flowchart TD
+  A[Workload definition] --> B[Protocol + pinned configuration]
+  B --> C[Model artefact + immutable revision]
+  C --> D[Benchmark runner]
+  D --> E[Raw JSON + per-run CSV]
+  E --> F[Schema validation]
+  F --> G[Statistics + uncertainty]
+  G --> H[Visual report]
+  H --> I[Evidence review]
+  I --> J[AKCloud placement decision]
+  I --> K[Next experiment]
 ```
 
-### OpenVINO (CPU, int4, pre-converted)
+- [Study protocol and statistical rules](docs/STUDY_PROTOCOL.md)
+- [Architecture and maturity roadmap](docs/ARCHITECTURE.md)
+- [AKCloud compute-provider decision framework](docs/AKCLOUD_DECISION_FRAMEWORK.md)
+- [Benchmark result JSON Schema](schemas/benchmark-result.schema.json)
+- [Historical values in CSV form](data/historical-reference.csv)
 
-```powershell
-pip install openvino-genai huggingface_hub
-python -c "import huggingface_hub as h; h.snapshot_download('OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov', local_dir='ov_model')"
-python -c "
-from openvino_genai import LLMPipeline
-import time
-p = LLMPipeline('ov_model', 'CPU')
-p.generate('warmup', max_new_tokens=16)
-t0 = time.perf_counter()
-out = p.generate('Your prompt here', max_new_tokens=300)
-print(f'{len(p.get_tokenizer().encode(out).input_ids.shape[1]) / (time.perf_counter()-t0):.2f} tok/s')
-"
+## New ways to visualise findings
+
+The study is moving beyond a single throughput bar chart. Its analysis script creates:
+
+1. **Run-level throughput distributions**: exposes variation and outliers rather than hiding them behind a mean.
+2. **Throughput vs process-memory scatter**: helps identify speed/memory trade-offs. RSS is explicitly not total system or accelerator memory.
+3. **Machine-readable summary**: n, mean, median, standard deviation and coefficient of variation (CV).
+
+When latency, energy, quality and cost measurements are added, these should become additional views rather than being inferred from throughput.
+
+### Generate the views
+
+Install the analysis dependency:
+
+```bash
+python -m pip install matplotlib
 ```
 
-## Technical details and crash log
+After downloading one or more benchmark result JSON files into a local folder:
 
-Full research notes, including the OpenVINO conversion crash log and environment details, are in the companion fork:
+```bash
+python analysis/visualize_results.py results/benchmark-a.json results/benchmark-b.json --out figures/generated
+```
 
-**[andiekobbietks/optimum-intel (branch: edge-research-lfm25-2026)](https://github.com/andiekobbietks/optimum-intel/tree/edge-research-lfm25-2026)**
+The script does not manufacture example results. If no valid result files are supplied, it fails rather than drawing a misleading chart. Generated plots are local outputs until deliberately reviewed and committed.
 
-The crash report is a candidate for an upstream issue on `huggingface/optimum-intel`.
+## Reproducibility and fair comparison
 
-## Limitations
+A hardware comparison is valid only when the same model artefact/revision, prompt, output budget, runtime family/version and device class are used. CPU-vs-CPU is the first baseline. An iGPU run is a separate device experiment and must record its driver and plugin.
 
-- Single hardware configuration (i5-1135G7 + Iris Xe). Results may differ on AMD, Apple Silicon, or newer Intel (Meteor Lake+ with NPU).
-- Single model (LFM2.5-1.2B). Larger models may show different CPU/GPU tradeoffs.
-- No statistical significance testing (single run per configuration). Variance is typically ±2–5%.
-- Windows 10 only. Linux (WSL) may yield different results, especially for conversion.
+A precision comparison requires validated exports of the same model and architecture, plus a quality/task evaluation. The harness benchmarks a model in the precision in which it is published; it does not automatically convert FP16 to INT8 or INT4.
 
-## Related
+For every run, preserve:
+- immutable model revision and configuration;
+- host CPU, logical/physical core information, RAM, OS, driver and power mode;
+- runtime, Python and dependency versions;
+- device/plugin and thread settings;
+- prompt identity, prompt token count and output-token target;
+- warm-up policy, every measured repetition and failures;
+- model load time, latency, throughput and memory metrics;
+- commit SHA and raw output.
 
-- [weight-space-programming](https://github.com/andiekobbietks/weight-space-programming): analysis of LLMs writing neural network weights directly (Weight-Space Programming)
-- [esp32-cisco-ot-bridge](https://github.com/andiekobbietks/esp32-cisco-ot-bridge): Industry 4.0 IoT edge project (ESP32 + Cisco OT/IT)
-- [ai-hype-auditing](https://github.com/andiekobbietks/ai-hype-auditing): forensic methodology for auditing AI claims
-- [sovereign-edge-ai-research](https://github.com/andiekobbietks/sovereign-edge-ai-research): research portfolio connecting all threads
+See [STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md) for the full procedure and evidence classification.
+
+## Running the OpenVINO cross-hardware workflow
+
+The workflow in `.github/workflows/openvino-precision-benchmark.yml` provides two execution paths:
+
+- GitHub-hosted Ubuntu x64 CPU reference.
+- Optional VivoBook Windows self-hosted runner, explicitly enabled by a manual workflow input.
+
+See [cross-hardware benchmark instructions](docs/cross-hardware-benchmarks.md). The VivoBook runner must be registered with labels `self-hosted`, `Windows`, `X64` and `vivobook-i5-1135g7`. Do not expose a self-hosted runner to untrusted pull-request code. A workflow definition is not a completed benchmark; only retained run artefacts count as evidence.
+
+## What this means for AKCloud
+
+The goal is not to crown a CPU, GPU or NPU. It is to produce a workload-to-provider decision with explicit confidence.
+
+| AKCloud workload | What matters most |
+|---|---|
+| Interactive local assistant | TTFT, decode rate, memory headroom, task quality |
+| Background summarisation | End-to-end time, reliability, cost per document |
+| Batch embedding / reranking | Items/s, concurrency, queue latency, memory |
+| Constrained offline edge | Model fit, cold start, energy per task, offline reliability |
+| Bursty hosted inference | Provisioning time, p95 latency, concurrency and price |
+
+The decision framework rejects candidates that fail model-load, memory, quality or reliability constraints before comparing throughput and cost. Missing energy, quality or cost measurements must remain “not measured”, not guessed. Full scorecard: [AKCloud decision framework](docs/AKCLOUD_DECISION_FRAMEWORK.md).
+
+## Known limitations and next experiments
+
+- Single physical laptop: no broad hardware generalisation.
+- Hosted CI machine: runner SKU and contention can change between runs.
+- Historical values are not all repeated or token-count aligned with the new harness.
+- Process RSS is not total host or accelerator memory.
+- Generated-text re-tokenisation is an approximation of generation token accounting unless the runtime exposes exact generated token IDs.
+- Current workflow does not measure energy, quality, concurrency, TTFT distributions or p95 service latency.
+- Precision conversion is not automated; each export needs architecture and quality validation.
+
+Priority experiments:
+1. Re-run the exact historical OpenVINO INT4 CPU and Iris Xe paths with a shared prompt, model revision and repeated-run protocol.
+2. Add immutable model revision, environment manifest and per-run status/error capture.
+3. Add TTFT, prompt processing, peak system memory and thermal/power observations.
+4. Add controlled concurrency and a small task-quality suite.
+5. Add cost and energy per useful task when reliable input measurements are available.
+6. Expand to additional CPU, iGPU, discrete GPU and NPU devices only when the execution path is genuinely supported.
+
+## Conversion investigation
+
+The original local `optimum-cli export openvino` crash (access violation 0xC0000005) is documented in the companion fork:
+
+[andiekobbietks/optimum-intel, branch edge-research-lfm25-2026](https://github.com/andiekobbietks/optimum-intel/tree/edge-research-lfm25-2026)
+
+The crash report is a candidate for an upstream issue on huggingface/optimum-intel.
+
+## Related research
+
+- [weight-space-programming](https://github.com/andiekobbietks/weight-space-programming): analysis of LLMs writing neural network weights directly.
+- [esp32-cisco-ot-bridge](https://github.com/andiekobbietks/esp32-cisco-ot-bridge): Industry 4.0 IoT project.
+- [ai-hype-auditing](https://github.com/andiekobbietks/ai-hype-auditing): forensic methodology for auditing AI claims.
+- [sovereign-edge-ai-research](https://github.com/andiekobbietks/sovereign-edge-ai-research): research portfolio connecting the threads.
 
 ## Author
 
-**andiekobbietks** — AFJ / AK Build
-Research focus: on-device (edge) AI inference on consumer hardware.
+**andiekobbietks** — AFJ / AK Build  
+Research focus: on-device AI inference on consumer hardware.
 
 ## License
 
-Research notes and benchmark data: MIT. Model licenses: see [LiquidAI LFM2.5](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct) and [OpenVINO model card](https://huggingface.co/OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov).
+Research notes and benchmark data: MIT. Model licences are separate; see [LiquidAI LFM2.5](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct) and [OpenVINO model card](https://huggingface.co/OpenVINO/LFM2.5-1.2B-Instruct-int4-gq-ov).
