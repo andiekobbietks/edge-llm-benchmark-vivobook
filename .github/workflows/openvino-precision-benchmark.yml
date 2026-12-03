@@ -1,0 +1,141 @@
+name: OpenVINO cross-hardware benchmark
+
+on:
+  # Temporary main-branch smoke test; remove this trigger after the hosted run is verified.
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: Hugging Face OpenVINO GenAI model repository
+        required: true
+        default: OpenVINO/LFM2.5-1.2B-Instruct-int4-ov
+        type: string
+      model_revision:
+        description: Immutable Hugging Face commit revision (recommended; blank uses current default)
+        required: false
+        default: ""
+        type: string
+      precision_label:
+        description: Precision label declared by the selected model artefact; verify its model card
+        required: true
+        default: "INT4 (model-card declared)"
+        type: string
+      generated_tokens:
+        description: Maximum generated tokens per measured run
+        required: true
+        default: "256"
+        type: string
+      repeats:
+        description: Measured repetitions after warm-up (recommend 5 or more)
+        required: true
+        default: "5"
+        type: string
+      run_vivobook:
+        description: Also run on the registered VivoBook self-hosted runner
+        required: true
+        default: false
+        type: boolean
+      vivobook_device:
+        description: OpenVINO device on the VivoBook
+        required: true
+        default: CPU
+        type: choice
+        options:
+          - CPU
+          - GPU
+
+permissions:
+  contents: read
+
+jobs:
+  github-hosted:
+    name: GitHub-hosted x64 CPU reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install benchmark dependencies
+        run: python -m pip install --upgrade pip openvino-genai==2026.4.1.0 huggingface_hub numpy psutil jsonschema
+      - name: Capture installed environment
+        run: |
+          mkdir -p results
+          python -m pip freeze > results/pip-freeze.txt
+          python -c "import platform,sys; print(platform.platform()); print(platform.processor()); print(sys.version)" > results/host-runtime.txt
+      - name: Run OpenVINO benchmark
+        env:
+          MODEL_ID: ${{ inputs.model_id || 'OpenVINO/LFM2.5-1.2B-Instruct-int4-ov' }}
+          MODEL_REVISION: ${{ inputs.model_revision || '' }}
+          PRECISION_LABEL: ${{ inputs.precision_label || 'INT4 (model-card declared)' }}
+          DEVICE: CPU
+          GENERATED_TOKENS: ${{ inputs.generated_tokens || '256' }}
+          REPEATS: ${{ inputs.repeats || '5' }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GITHUB_SHA: ${{ github.sha }}
+          EXPERIMENT_ID: hosted-${{ github.run_id }}-${{ github.run_attempt }}
+        run: python benchmarks/openvino_benchmark.py
+      - name: Validate benchmark result
+        if: ${{ always() && hashFiles('results/benchmark.json') != '' }}
+        run: python analysis/validate_results.py results/benchmark.json
+      - name: Upload hosted evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvino-hosted-x64-${{ github.run_id }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90
+
+  vivobook:
+    name: VivoBook i5-1135G7
+    # Only allow the self-hosted laptop to run a workflow dispatched from the default branch.
+    if: ${{ inputs.run_vivobook && github.ref == 'refs/heads/main' }}
+    runs-on: [self-hosted, Windows, X64, vivobook-i5-1135g7]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        shell: powershell
+        run: |
+          py -3.11 --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "Python 3.11 x64 must be installed and available through the Windows Python launcher."
+          }
+      - name: Install benchmark dependencies
+        shell: powershell
+        run: py -3.11 -m pip install --upgrade openvino-genai==2026.4.1.0 huggingface_hub numpy psutil jsonschema
+      - name: Capture installed environment
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force results | Out-Null
+          py -3.11 -m pip freeze | Out-File -Encoding utf8 results/pip-freeze.txt
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber, CsSystemType, CsTotalPhysicalMemory | Format-List | Out-File -Encoding utf8 results/host-runtime.txt
+      - name: Run OpenVINO benchmark
+        shell: powershell
+        env:
+          MODEL_ID: ${{ inputs.model_id }}
+          MODEL_REVISION: ${{ inputs.model_revision }}
+          PRECISION_LABEL: ${{ inputs.precision_label }}
+          DEVICE: ${{ inputs.vivobook_device }}
+          GENERATED_TOKENS: ${{ inputs.generated_tokens }}
+          REPEATS: ${{ inputs.repeats }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GITHUB_SHA: ${{ github.sha }}
+          EXPERIMENT_ID: vivobook-${{ github.run_id }}-${{ github.run_attempt }}
+        run: py -3.11 benchmarks/openvino_benchmark.py
+      - name: Validate benchmark result
+        if: ${{ always() && hashFiles('results/benchmark.json') != '' }}
+        shell: powershell
+        run: py -3.11 analysis/validate_results.py results/benchmark.json
+      - name: Upload VivoBook evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvino-vivobook-i5-1135g7-${{ github.run_id }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90

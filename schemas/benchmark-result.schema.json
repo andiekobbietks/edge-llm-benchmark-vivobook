@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Edge LLM benchmark result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "evidence_class",
+    "experiment_id",
+    "timestamp_utc",
+    "model",
+    "runtime",
+    "host",
+    "device",
+    "workload",
+    "runs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evidence_class": {
+      "enum": [
+        "measured",
+        "historical",
+        "derived",
+        "estimated",
+        "hypothesis"
+      ]
+    },
+    "experiment_id": {
+      "type": "string"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "precision_label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "precision_label": {
+          "type": "string"
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "required": [
+        "platform",
+        "processor"
+      ],
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "processor": {
+          "type": "string"
+        },
+        "logical_cpus": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "physical_memory_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "required": [
+        "name",
+        "plugin"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "driver_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "required": [
+        "prompt_id",
+        "requested_output_tokens"
+      ],
+      "properties": {
+        "prompt_id": {
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "requested_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "run",
+          "elapsed_seconds",
+          "generated_tokens",
+          "tokens_per_second"
+        ],
+        "properties": {
+          "run": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "generated_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokens_per_second": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ttft_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failed",
+              "timeout"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

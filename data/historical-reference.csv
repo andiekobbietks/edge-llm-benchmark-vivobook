@@ -1,0 +1,7 @@
+evidence_class,source,model,precision,runtime,device,threads,tokens_per_second,notes
+historical,README.md,LFM2.5-1.2B,Q8_0,Ollama 0.40.13,CPU AVX2,,28.0,Historical single run; not protocol-aligned
+historical,README.md,LFM2.5-1.2B,Q8_0,Ollama 0.40.13,GPU Vulkan,,14.5,Historical single run; device/plugin differ
+historical,README.md,LFM2.5-1.2B,Q4_0 QAD,Ollama 0.40.13,CPU AVX2,,38.3,Historical single run; not equivalent to OpenVINO INT4
+historical,README.md,LFM2.5-1.2B,INT4 group quantized,OpenVINO 2026.4.1,CPU,8,40.96,Historical result; keep separate from new repeated-run evidence
+historical,README.md,LFM2.5-1.2B,INT4 group quantized,OpenVINO 2026.4.1,CPU,4,34.96,Historical result; keep separate from new repeated-run evidence
+historical,README.md,LFM2.5-1.2B,INT4 group quantized,OpenVINO 2026.4.1,Iris Xe GPU,,15.28,Historical result; device/plugin conditions need revalidation
