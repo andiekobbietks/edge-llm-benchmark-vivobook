@@ -79,7 +79,8 @@ jobs:
 
   vivobook:
     name: VivoBook i5-1135G7
-    if: ${{ inputs.run_vivobook }}
+    # Only allow the self-hosted laptop to run a workflow dispatched from the default branch.
+    if: ${{ inputs.run_vivobook && github.ref == 'refs/heads/main' }}
     runs-on: [self-hosted, Windows, X64, vivobook-i5-1135g7]
     timeout-minutes: 120
     steps:
