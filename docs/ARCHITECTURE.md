@@ -45,4 +45,4 @@ flowchart LR
 4. M3 Operational relevance: concurrency, TTFT, memory headroom, failure rate, thermal and energy measurement.
 5. M4 Provider decision: cost-per-useful-task, service-level objectives and workload-to-provider matrix.
 
-The repository currently contains M0 historical measurements and an M1 harness proposal. Do not describe M2–M4 as complete until evidence exists.
+I am using this maturity path to distinguish what I have already investigated from what remains planned. The repository contains M0 historical measurements and an M1 benchmark harness. M2–M4 are roadmap stages, not completed capabilities; I will only mark them complete when the corresponding evidence and implementation are present.
