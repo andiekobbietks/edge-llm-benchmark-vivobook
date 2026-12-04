@@ -40,7 +40,7 @@ I am retaining the original VivoBook investigation as the starting point. The wi
 | Capability | Status | Evidence boundary |
 |---|---|---|
 | Original VivoBook investigation | Historical baseline | Results retained below; not all runs have raw machine-readable captures |
-| OpenVINO repeated-run harness | Added in the benchmark branch | Must be executed and validated on the target machines |
+| OpenVINO repeated-run harness | Present on `main` | Workflow and runner paths exist; actual target-machine runs are still required |
 | GitHub-hosted CPU reference | Workflow path added | Hosted runner hardware is variable and must be recorded per run |
 | VivoBook self-hosted runner | Optional workflow path | Requires explicit runner registration and a real run |
 | Study protocol and evidence classes | Documented | See [study protocol](docs/STUDY_PROTOCOL.md) |
