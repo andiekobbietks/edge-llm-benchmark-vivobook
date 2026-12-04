@@ -1,17 +1,23 @@
 # Edge LLM Inference Benchmark: LFM2.5-1.2B on a 2021 Consumer Laptop
 
-> **Measured, not estimated.** This project began by testing whether a 1.2B language model could reach 40–70 tokens/s on a 2021 Intel i5-1135G7 laptop with Iris Xe graphics. It is evolving into a reproducible edge-AI performance study: hardware, runtime, model, memory, latency and workload evidence are kept together so deployment decisions can be defended.
+> **Measured, not estimated.** I began this investigation by testing whether a 1.2B language model could reach 40–70 tokens/s on my 2021 Intel i5-1135G7 laptop with Iris Xe graphics. I wanted to establish what useful local inference could achieve on existing consumer hardware, rather than assume that an expensive discrete GPU was a prerequisite. The investigation is now developing into a reproducible edge-AI performance study: hardware, runtime, model, memory, latency and workload evidence are kept together so deployment decisions can be examined and defended.
 
 [![Study protocol](https://img.shields.io/badge/method-study%20protocol-blue)](docs/STUDY_PROTOCOL.md)
 [![Evidence schema](https://img.shields.io/badge/data-JSON%20Schema-green)](schemas/benchmark-result.schema.json)
 
 ## Why this repository exists
 
-The origin was a specific, unverified claim: “LFM2.5-1.2B runs at 40–70 tokens per second on an Intel i5-1135G7 with Iris Xe via Vulkan, out of the box.” Most public LLM performance claims use dedicated GPUs or high-end CPUs with substantially more memory. This project tested the more constrained and reproducible case: a 5-year-old, 8 GB consumer laptop.
+I started with a specific, unverified performance claim: “LFM2.5-1.2B runs at 40–70 tokens per second on an Intel i5-1135G7 with Iris Xe via Vulkan, out of the box.” Public LLM performance claims often feature dedicated GPUs or high-end CPUs with substantially more memory. I wanted to test a more constrained and reproducible case using hardware I already had: a 2021 consumer laptop with 8 GB of RAM.
 
-The original experiment found that the CPU path outperformed the tested integrated-GPU path for this model and software stack. That result remains important, but it is not a universal CPU-over-GPU conclusion. The study now separates historical observations from repeatable measurements and asks the more useful question:
+In the original experiment, I observed that the CPU path outperformed the tested integrated-GPU path for this model and software stack. That was a useful result because it challenged the assumption that the available integrated GPU would necessarily be the fastest local inference route. It is not, however, evidence that CPUs are universally faster than GPUs. The study now separates those historical observations from repeatable measurements and asks a broader deployment question:
 
 **Which compute provider is suitable for a particular edge workload, under explicit latency, memory, quality, reliability, energy and cost constraints?**
+
+### My research contribution and motivation
+
+My contribution is to investigate, measure and document the practical limits of running useful AI workloads on modest, already-owned consumer hardware. I am building on an initial single-device experiment by developing a repeatable protocol, machine-readable result records, validation and analysis tools, and a framework for making workload-specific compute-placement decisions.
+
+The motivation is both technical and practical. If a capable model can run locally on hardware that people and small organisations already own, some use cases may be accessible without first purchasing a discrete GPU or relying on a continuously available cloud service. That possibility is relevant to cost, access, offline use and digital inclusion. It is a research motivation, not a demonstrated social or environmental outcome: this benchmark does not yet measure energy per task, hardware lifecycle impact, or learning outcomes.
 
 ## Research evolution
 
@@ -27,7 +33,7 @@ flowchart TD
   H --> D
 ```
 
-The repository is deliberately retaining its original VivoBook investigation. The wider study is an extension of that work, not a replacement or retrospective rewrite of its findings.
+I am retaining the original VivoBook investigation as the starting point. The wider study extends that work; it does not replace or retrospectively rewrite the original findings.
 
 ## Current study status
 
@@ -196,7 +202,7 @@ See [cross-hardware benchmark instructions](docs/cross-hardware-benchmarks.md) a
 
 ## What this means for AKCloud
 
-The goal is not to crown a CPU, GPU or NPU. It is to produce a workload-to-provider decision with explicit confidence.
+I am not trying to crown a CPU, GPU or NPU as the universal winner. The aim is to produce a workload-to-provider decision with explicit evidence and confidence.
 
 | AKCloud workload | What matters most |
 |---|---|
@@ -243,8 +249,9 @@ The crash report is a candidate for an upstream issue on huggingface/optimum-int
 
 ## Author
 
-**andiekobbietks** — AFJ / AK Build  
-Research focus: on-device AI inference on consumer hardware.
+**Andie Kobbie (andiekobbietks)** — AFJ / AK Build  
+
+I investigate on-device AI inference on consumer hardware, with a focus on reproducible performance, practical deployment constraints and evidence-led compute selection. This repository records the progression from my original VivoBook experiment towards a broader, repeatable edge-AI study.
 
 ## License
 
