@@ -22,7 +22,7 @@ The manual workflow has two paths. For the laptop setup, follow [VIVOBOOK_SELF_H
 5. Enable run_vivobook only after the runner is registered and safe to execute.
 6. Select CPU on both machines for the first hardware comparison. Treat the iGPU path as a separate device experiment.
 
-The workflow is manual-only and pins OpenVINO GenAI to 2026.4.1.0. PyPI publishes CPython 3.11 wheels for Windows x64 and Linux x64. Hugging Face Hub, NumPy, psutil and jsonschema are installed from compatible releases; their exact resolved versions are captured in pip-freeze.txt for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file. Hugging Face Hub, NumPy and psutil are installed from their current compatible releases; their exact resolved versions are captured in pip-freeze.txt for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file.
+The workflow is manual-only and pins OpenVINO GenAI to 2026.4.1.0. PyPI publishes CPython 3.11 wheels for Windows x64 and Linux x64. Hugging Face Hub, NumPy, psutil and jsonschema are installed from compatible releases; their exact resolved versions are captured in `pip-freeze.txt` for each run. For strict long-term replay, preserve that freeze file and later promote a fully hashed lock file.
 
 Each run validates benchmark.json against the published JSON Schema and uploads benchmark.json, runs.csv, pip-freeze.txt and host-runtime.txt. Upload steps run even when a benchmark repetition fails, preserving available failure evidence. Keep these files with the workflow run URL and commit SHA. The artifacts are retained for 90 days by the workflow configuration; download and archive important evidence before expiry.
 
