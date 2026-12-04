@@ -1,6 +1,6 @@
 # AKCloud compute-provider decision framework
 
-This is a decision framework, not a claim that the current benchmark has measured every dimension.
+I developed this framework to translate benchmark evidence into workload-specific compute-placement decisions for AKCloud. It is a proposed decision method, not a claim that this repository has measured every dimension or implemented an automated scheduler.
 
 ## Workload profiles
 | Profile | Primary objective | Evidence required |
@@ -32,4 +32,4 @@ This is a decision framework, not a claim that the current benchmark has measure
 5. Record confidence, assumptions, evidence links and a re-test trigger.
 
 ## Current evidence boundary
-Historical README measurements suggest CPU execution was faster than the tested Iris Xe path for this specific 1.2B model and software stack. This is a useful hypothesis for AKCloud placement policy, not a universal rule. Align model revisions, prompts, token counts, runtime versions and repetition counts before strengthening the conclusion.
+My initial VivoBook measurements suggest CPU execution was faster than the tested Iris Xe path for this specific 1.2B model and software stack. This is a device-specific observation and a hypothesis to test in AKCloud placement policy, not a universal rule. Before using it to make automated placement decisions, align model revisions, prompts, token counts, runtime versions and repetition counts, then repeat across representative hardware. Energy, quality, cost and end-to-end service outcomes remain evidence gaps until measured.
