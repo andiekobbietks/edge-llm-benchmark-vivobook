@@ -3,7 +3,7 @@
 ## Research question
 Under which hardware, runtime, model, precision and operating conditions does local LLM inference provide the best usable service for a constrained edge deployment?
 
-This study began with one 2021 ASUS VivoBook (Intel Core i5-1135G7, Iris Xe, 8 GB RAM) and a falsifiable performance claim. It retains that origin. One laptop is not representative of all edge hardware.
+I began this study with one 2021 ASUS VivoBook (Intel Core i5-1135G7, Iris Xe, 8 GB RAM) and a falsifiable performance claim. I retain that origin as the exploratory baseline, while treating the wider protocol as a way to test whether the initial observation generalises. One laptop is not representative of all edge hardware.
 
 ## Decision unit: a workload, not a processor
 Every recommendation must name the workload and service objective. Record:
